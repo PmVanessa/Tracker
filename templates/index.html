@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Portfolio Post Tracker</title>
+    <style>
+      :root {
+        --bg: #0b0f19;
+        --panel: #11192b;
+        --panel-2: #1a2540;
+        --text: #e8efff;
+        --muted: #90a0c0;
+        --accent: #8f7dff;
+        --ok: #2dd4bf;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+      .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+      .topbar {
+        display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        flex-wrap: wrap; margin-bottom: 16px;
+      }
+      .card {
+        background: linear-gradient(180deg, var(--panel), var(--panel-2));
+        border: 1px solid #26324f;
+        border-radius: 14px;
+        padding: 16px;
+        margin-bottom: 16px;
+      }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+      .muted { color: var(--muted); font-size: 0.92rem; }
+      .btn {
+        background: var(--accent); color: white; border: 0; border-radius: 10px;
+        padding: 10px 14px; cursor: pointer; font-weight: 700;
+      }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+      .chip {
+        background: #273557; border: 1px solid #324367; color: #dce5ff;
+        padding: 2px 8px; border-radius: 999px; font-size: 0.8rem;
+      }
+      .bar-wrap { display: grid; grid-template-columns: repeat(24, 1fr); gap: 4px; margin-top: 10px; }
+      .bar { background: #2a3554; border-radius: 4px 4px 0 0; min-height: 6px; }
+      .post { border-top: 1px solid #24314e; padding: 10px 0; }
+      .post:first-child { border-top: 0; }
+      .tag { color: var(--ok); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
+      a { color: #b9c8ff; }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="topbar">
+        <div>
+          <h1>Social Post Tracker</h1>
+          <div class="muted">24-hour public profile monitor (no API keys, no auth)</div>
+        </div>
+        <form method="post" action="/run-now">
+          <button class="btn" type="submit">Run scrape now</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="muted">Last updated (UTC): {{ now.strftime('%Y-%m-%d %H:%M:%S') }}</div>
+        {% if latest_run %}
+          <div class="muted">Latest run status: {{ latest_run.status }} | Notes: {{ latest_run.notes }}</div>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h2>Posting windows (all portfolios)</h2>
+        <div class="muted">Hourly distribution derived from discovered post timestamps.</div>
+        <div class="bar-wrap">
+          {% for val in hourly %}
+            <div class="bar" style="height: {{ 6 + (val * 8) }}px" title="{{ loop.index0 }}:00 -> {{ val }} posts"></div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="grid">
+        {% for portfolio, item in summary.items() %}
+          <div class="card">
+            <h3>{{ portfolio }}</h3>
+            <div class="muted">Total tracked posts: {{ item.total_posts }}</div>
+            <div class="chips">
+              {% for platform in item.active_platforms %}
+                <span class="chip">{{ platform }}</span>
+              {% endfor %}
+            </div>
+            <div class="muted">Best posting windows: {{ item.best_windows|join(', ') if item.best_windows else 'insufficient data' }}</div>
+          </div>
+        {% endfor %}
+      </div>
+
+      {% for portfolio, rows in posts_24h.items() %}
+        <div class="card">
+          <h2>{{ portfolio }} <span class="muted">(last 24 hours discovered)</span></h2>
+          {% for row in rows[:20] %}
+            <div class="post">
+              <div class="tag">{{ row.platform }} / @{{ row.handle }}</div>
+              <div>{{ row.content_snippet }}</div>
+              <div class="muted">
+                posted_at={{ row.posted_at or 'unknown' }} | discovered_at={{ row.discovered_at }} |
+                <a href="{{ row.source_url }}" target="_blank">source</a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+  </body>
+</html>
